@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_DB: blocklist
+      POSTGRES_USER: blocklist
+      POSTGRES_PASSWORD: change_me
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U blocklist"]
+      interval: 5s
+      retries: 10
+
+  updater:
+    build: .
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_NAME: blocklist
+      DB_USER: blocklist
+      DB_PASSWORD: change_me
+      INTERVAL: 3600
+      TTL_DAYS: 7
+      KEEP_DAYS: 60
+    volumes:
+      - listdata:/data
+
+  nginx:
+    image: nginx:alpine
+    restart: always
+    ports:
+      - "8080:80"
+    volumes:
+      - listdata:/usr/share/nginx/html:ro
+
+volumes:
+  pgdata:
+  listdata:
